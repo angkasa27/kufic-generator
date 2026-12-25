@@ -6,8 +6,6 @@ Turn a name into square Kufic, the blocky style of Arabic calligraphy. Type in L
 
 **[Try it at kufic.asaa.dev](https://kufic.asaa.dev)**
 
-![Choosing a layout](docs/choose.png)
-
 ## What it does
 
 - **Latin to Arabic.** It suggests Arabic spellings for a name, based on Indonesian or English pronunciation. You can pick another spelling for each word.
@@ -16,8 +14,6 @@ Turn a name into square Kufic, the blocky style of Arabic calligraphy. Type in L
 - **Editing by hand.** Drag lines, move letters, draw, erase and add a hamza, with undo and redo.
 - **Your own look.** Set the thickness, the number of lines, the width and the colours.
 - **Private.** Your text and drawings stay in your browser. The page only loads its font from Google Fonts.
-
-![Drawing by hand](docs/draw.png)
 
 The spellings are suggestions, and some names have more than one. Before you print, engrave or tattoo a piece, ask someone who reads Arabic to check it.
 
