@@ -27,7 +27,8 @@ kbd { font: inherit; font-size: 13px; font-weight: 400; opacity: .75; }
 #brand { grid-area: lo; display: flex; flex-direction: column; gap: 8px; }
 #brand button { flex: none; height: 40px; padding: 0 8px; background: var(--tone); font-weight: 500; }
 h1 { flex: 1; min-height: 0; margin: 0; padding: 0 14px; display: grid; place-items: center; }
-h1 svg { width: 100%; max-width: 128px; }
+h1 svg { width: 100%; height: 100%; max-width: 128px; }
+h1 path { fill: currentColor; }
 .pair { display: flex; flex-direction: column; gap: 8px; }
 .pair .tile { flex: 1; min-width: 0; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; }
 .seg { display: flex; gap: 4px; }

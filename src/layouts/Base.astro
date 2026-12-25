@@ -1,14 +1,29 @@
 ---
 import '../styles/app.css';
-const { title, lang = 'en' } = Astro.props;
+const { title, description, lang = 'en' } = Astro.props;
+// Previews need full addresses, so these start from `site` in astro.config.mjs
+const url = new URL(Astro.url.pathname, Astro.site), image = new URL('/og.png', Astro.site);
 ---
 <!doctype html>
 <html lang={lang}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <link rel="icon" href="data:,">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>{title}</title>
+    <meta name="description" content={description}>
+    <link rel="canonical" href={url}>
+    <meta property="og:url" content={url}>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Kufic">
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:image" content={image}>
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Kufic logo in Latin and Arabic, with the words Kufic calligraphy generator">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
   </head>
   <body><slot /></body>
