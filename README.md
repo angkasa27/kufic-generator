@@ -1,6 +1,6 @@
-![Kufic calligraphy generator](public/og.png)
+![Kufic Calligraphy Generator](public/og.png)
 
-# Kufic calligraphy generator
+# Kufic Calligraphy Generator
 
 Turn a name into square Kufic, the blocky style of Arabic calligraphy. Type in Latin or Arabic letters, choose a layout, edit it by hand, and save it as SVG or PNG.
 
