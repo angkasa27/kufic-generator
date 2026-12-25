@@ -4,6 +4,8 @@
 
 Turn a name into square Kufic, the blocky style of Arabic calligraphy. Type in Latin or Arabic letters, choose a layout, edit it by hand, and save it as SVG or PNG.
 
+**[Try it at kufic.asaa.dev](https://kufic.asaa.dev)**
+
 ![Choosing a layout](docs/choose.png)
 
 ## What it does
