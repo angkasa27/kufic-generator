@@ -10,6 +10,8 @@ svg { display: block; }
 small { font-size: 13px; font-weight: 400; }
 :focus-visible, .dial:focus-within { outline: 3px solid currentColor; outline-offset: -7px; }
 #text:focus-visible { outline: 0; } #type:has(#text:focus-visible) { outline: 3px solid; outline-offset: -3px; }
+kbd { font: inherit; font-size: 13px; font-weight: 400; opacity: .75; }
+.pair kbd { margin-left: auto; }
 .icon { width: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
 .big { width: 48px; max-width: 100%; align-self: flex-end; }
 
@@ -120,6 +122,8 @@ h1 svg { width: 100%; max-width: 128px; }
 
 @media (min-width: 901px) { #spell { contain: size; } #three > * { font-size: clamp(12px, 4.3cqw, 15px); } }
 @media (min-width: 901px) and (max-width: 1150px) { #three > * { aspect-ratio: auto; } }
+/* no room for the keys, or no keyboard */
+@media (max-width: 1150px), (hover: none) { kbd { display: none; } }
 @media (max-width: 900px) {
   #app { grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(112px, auto);
     grid-template-areas: "lo lo lo lo un un un ex ex ex" "te te te te te te te te te te" "ch ch ch ch ch dr dr dr dr dr" "ar ar ar ar ar ar ar ar ar ar" "a1 a1 a1 a1 a1 a2 a2 a2 a2 a2" "b1 b1 b1 b1 b1 b2 b2 b2 b2 b2" "c1 c1 c1 c1 c1 c2 c2 c2 c2 c2" "d1 d1 d1 d1 d1 d2 d2 d2 d2 d2"; }

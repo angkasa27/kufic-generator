@@ -63,4 +63,10 @@ sheet.onpointerup = sheet.onpointercancel = e => {
   commit(before);
   render();
 };
+export function cancel() {
+  if (!pen) return;
+  E.cells = pen.before;
+  pen = null;
+  paint();
+}
 sheet.oncontextmenu = e => e.preventDefault();

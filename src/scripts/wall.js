@@ -11,10 +11,21 @@ let timer = 0, want = 12, total = 0, drawn = '', end = false;
 
 export const fewer = () => { want = 12; };
 export const toTop = () => six.scrollTo(0, 0);
-export function toChosen() {
+export function toChosen(focus) {
   const t = six.querySelector('[aria-pressed=true]');
-  if (t) six.scrollTo(t.offsetLeft, t.offsetTop);
+  if (!t) return;
+  six.scrollTo(t.offsetLeft, t.offsetTop);
+  if (focus) t.focus({ preventScroll: true });
 }
+// Arrow keys go from tile to tile; on a phone the tiles run down and then sideways
+six.onkeydown = e => {
+  const all = [...six.children], at = all.indexOf(e.target), side = six.scrollWidth > six.clientWidth + 1;
+  const line = all.filter(t => side ? t.offsetLeft === all[0].offsetLeft : t.offsetTop === all[0].offsetTop).length;
+  const step = { ArrowRight: side ? line : 1, ArrowLeft: side ? -line : -1, ArrowDown: side ? 1 : line, ArrowUp: side ? -1 : -line }[e.key];
+  if (at < 0 || !step || e.metaKey || e.ctrlKey || e.altKey) return;
+  e.preventDefault();
+  all[at + step]?.focus();
+};
 
 function tile(cells, name, label, on, pick) {
   const b = document.createElement('button');

@@ -3,11 +3,12 @@ import * as Kufic from '../lib/kufic.js';
 import { S } from '../lib/settings.js';
 import { E, clear, redo, room, undo } from '../lib/piece.js';
 import { L, regenerate } from '../lib/layouts.js';
+import { meaning } from '../lib/keys.js';
 import { parse } from '../lib/storage.js';
 import { $, ask } from './dom.js';
 import { saveCopy, saved, savePng, saveSvg } from './files.js';
 import { change, current, render } from './render.js';
-import { drawing, paint } from './sheet.js';
+import { cancel, drawing, paint } from './sheet.js';
 import { fewer, reach, toChosen, toTop } from './wall.js';
 
 function open(d) {
@@ -18,18 +19,32 @@ function open(d) {
 }
 
 // ---- Steps, undo and drawing tools
-$('toDraw').onclick = () => { S.view = 'draw'; render(); };
-$('toChoose').onclick = () => { S.view = 'choose'; render(); toChosen(); };
-const back = go => { if (drawing()) return; go(); S.view = 'draw'; render(); };
-$('undo').onclick = () => back(undo); $('redo').onclick = () => back(redo);
-addEventListener('keydown', e => {
-  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.target.id === 'text' || $('ask').open) return;
-  e.preventDefault();
-  if ((e.shiftKey ? E.redo : E.undo).length) back(e.shiftKey ? redo : undo);
-});
-$('tools').onclick = e => { const t = e.target.closest('[data-tool]'); if (t) { S.tool = t.dataset.tool; render(); } };
+const toDraw = () => { S.view = 'draw'; render(); }, toChoose = focus => { S.view = 'choose'; render(); toChosen(focus); };
+$('toDraw').onclick = toDraw; $('toChoose').onclick = () => toChoose();
+const back = (from, go) => { if (!drawing() && from.length) { go(); toDraw(); } };
+const undoStep = () => back(E.undo, undo), redoStep = () => back(E.redo, redo), use = tool => { S.tool = tool; render(); };
+$('undo').onclick = undoStep; $('redo').onclick = redoStep;
+$('tools').onclick = e => { const t = e.target.closest('[data-tool]'); if (t) use(t.dataset.tool); };
 $('clear').onclick = () => ask('Clear your drawing?', 'This removes everything on the sheet. Undo brings it back.', 'Clear all', () => { clear(); render(); });
 new ResizeObserver(() => { if (S.view === 'draw' && !drawing()) paint(); else reach(); }).observe($('art'));
+
+// ---- Keyboard
+const mac = /mac|iphone|ipad/i.test(navigator.platform);
+$('undo').lastElementChild.textContent = mac ? '⌘Z' : 'Ctrl+Z'; $('redo').lastElementChild.textContent = mac ? '⇧⌘Z' : 'Ctrl+Y';
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { cancel(); if (e.target.id === 'text') e.target.blur(); return; }
+  // typing, a list of spellings and an open window keep their own keys
+  if (e.target.matches?.('textarea, select') || $('ask').open || document.querySelector(':popover-open')) return;
+  const what = meaning(e);
+  if (!what) return;
+  if (what === 'undo' || what === 'redo') e.preventDefault();
+  if (drawing()) return;
+  if (what === 'undo') undoStep();
+  else if (what === 'redo') redoStep();
+  else if (what === 'choose') toChoose(true);
+  else if (what === 'draw by hand') toDraw();
+  else if (S.view === 'draw') use(what);
+});
 
 // ---- Text, spelling and layout settings
 $('text').oninput = e => change({ [S.arabic ? 'ar' : 'latin']: e.target.value });
