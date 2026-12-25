@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Kufic</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<style>
+  :root { --paper: #0b6268; --ink: #f1f7f3; --mark: #ff7a2f; --tone: color-mix(in srgb, var(--paper) 91%, var(--ink)); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.3 Rubik, "Geeza Pro", system-ui, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button, select { cursor: pointer; }
+  button { border: 0; }
+  button:disabled { opacity: .45; cursor: default; }
+  svg { display: block; }
+  small { font-size: 13px; font-weight: 400; }
+  :focus-visible, .dial:focus-within { outline: 3px solid currentColor; outline-offset: -7px; }
+  #text:focus-visible { outline: 0; } #type:has(#text:focus-visible) { outline: 3px solid; outline-offset: -3px; }
+  .icon { width: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
+  .big { width: 48px; max-width: 100%; align-self: flex-end; }
+
+  /* One wall of tiles. Only the text box grows: every other column is as wide as a row is high. */
+  #app { display: grid; gap: 8px; padding: 8px; min-height: 100vh;
+    --u: min(max(152px, (100vh - 48px) / 5), (100vw - 72px) / 8);
+    grid-template-columns: var(--u) var(--u) minmax(0, 1fr) repeat(4, var(--u)); grid-template-rows: repeat(5, minmax(152px, 1fr));
+    grid-template-areas: "lo te te ch dr un ex" "a1 a2 ar ar ar ar ar" "b1 b2 ar ar ar ar ar" "c1 c2 ar ar ar ar ar" "d1 d2 ar ar ar ar ar"; }
+  #app > * { min-width: 0; position: relative; }
+  .tile { padding: 14px; background: var(--tone); color: var(--ink); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; text-align: left; font-weight: 500; }
+  .tile[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+  .tile b, .tile output { font-weight: 400; }
+  #brand { grid-area: lo; display: flex; flex-direction: column; gap: 8px; }
+  #brand button { flex: none; height: 40px; padding: 0 8px; background: var(--tone); font-weight: 500; }
+  h1 { flex: 1; min-height: 0; margin: 0; padding: 0 14px; display: grid; place-items: center; }
+  h1 svg { width: 100%; max-width: 128px; }
+  .pair { display: flex; flex-direction: column; gap: 8px; }
+  .pair .tile { flex: 1; min-width: 0; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; }
+  .seg { display: flex; gap: 4px; }
+  .seg button { flex: 1 1 auto; height: 40px; padding: 0 8px; background: var(--paper); }
+  .seg [aria-pressed=true] { background: var(--ink); color: var(--paper); }
+  .split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+
+  #type { grid-area: te; }
+  #type .split { align-items: center; flex-wrap: nowrap; }
+  #type .seg { gap: 0; } #type .seg button { padding: 0 14px; }
+  #saved { text-align: right; }
+  #text { display: block; width: 100%; height: 64px; padding: 0; border: 0; border-bottom: 4px solid; border-radius: 0; background: none; resize: none; overflow: auto; scrollbar-width: none; font-size: clamp(30px, 3.06vw, 44px); line-height: 60px; font-weight: 800; letter-spacing: -.02em; }
+  #text.many { font-size: 24px; line-height: 30px; }
+  #text::placeholder { color: inherit; opacity: .45; }
+
+  /* The wall of layouts and the drawing sheet share one place */
+  #art { grid-area: ar; container-type: size; }
+  #wall { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; }
+  #six { position: relative; flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; display: grid; align-content: start; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: calc((100cqh - 64px) / 2); }
+  @container (min-aspect-ratio: 1.62) { #six { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container (min-aspect-ratio: 2.09) { #six { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  @container (min-aspect-ratio: 2.55) { #six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  #six .tile { position: relative; min-width: 0; min-height: 0; justify-content: flex-start; }
+  #six svg { position: absolute; inset: 40px 28px; width: calc(100% - 56px); height: calc(100% - 80px); }
+  #bar { flex: none; height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-weight: 500; }
+  #bar.more { background: var(--ink); color: var(--paper); }
+  .side { display: none; }
+  #sheet { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+  #sheet.grab { cursor: grab; } #sheet.grab:active { cursor: grabbing; }
+  #sheet svg { width: 100%; height: 100%; }
+  #sheet pattern rect { opacity: .09; }
+  #sheet path + path { fill: var(--mark); opacity: .7; }
+  #none { position: absolute; inset: 0; padding: 24px; display: grid; place-content: center; justify-items: center; gap: 24px; text-align: center; font-size: 24px; font-weight: 500; }
+  #none p { margin: 0; }
+  #samples { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #samples button { min-height: 48px; padding: 0 16px; background: var(--tone); font-size: 20px; }
+
+  #choose { grid-column: a1-start / a2-end; grid-row: a1-start / c1-end; display: flex; flex-direction: column; gap: 8px; }
+  #choose > * { flex: none; }
+  #choose > #spell { flex: 1 1 auto; min-height: 0; }
+  #words { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+  #words::-webkit-scrollbar { width: 6px; } #words::-webkit-scrollbar-thumb { background: currentColor; }
+  /* a long name keeps its size and pushes its spelling onto the next row */
+  #words label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 400; }
+  #words span { min-width: min(130px, 40%); max-width: 100%; overflow-wrap: anywhere; text-transform: capitalize; }
+  #words select { flex: 1 1 auto; min-width: 150px; max-width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: 0; background: var(--paper); font-size: 24px; }
+  #say { flex-flow: row wrap; align-items: center; gap: 6px 10px; }
+  #say .seg { flex: 1 1 auto; }
+  #three { container-type: inline-size; display: grid; place-items: stretch; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #three > * { position: relative; min-width: 0; padding: 10px; aspect-ratio: 1; }
+  #three > button[aria-pressed] { background: var(--tone); color: var(--ink); }
+  #three b, #three output { display: block; }
+  .dial input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .dial input:disabled { cursor: default; }
+  .dial i { position: absolute; left: 0; bottom: 0; height: 8px; background: currentColor; }
+  #bars { height: 32px; margin-bottom: 4px; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+  #bars span { flex: 1; max-height: 9px; background: currentColor; } #bars span:nth-child(even) { width: 72%; }
+  #reach { height: 32px; margin-bottom: 4px; border: solid; border-width: 0 9px; background: linear-gradient(currentColor, currentColor) center / 100% 9px no-repeat; }
+  #stems { width: 100%; height: 36px; }
+
+  .tools { display: contents; }
+  .tools > .tile > small, .tools > [aria-pressed=true] > .icon { display: none; }
+  .tools > [aria-pressed=true] > small { display: block; line-height: 1.35; }
+  #thick { grid-area: d1; } #kaf svg { width: 100%; height: 72px; margin-bottom: 10px; }
+  #colours { grid-area: d2; }
+  #pairs { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(44px, 1fr); gap: 4px; }
+  #pairs button { min-width: 0; padding: 0; border: 3px solid var(--p); background: var(--p); color: var(--i); display: grid; place-items: center; }
+  #pairs button[aria-pressed=true] { border-color: var(--ink); }
+  #pairs button > span { width: 18px; height: 18px; background: var(--i); }
+  #own { position: fixed; inset: auto auto calc(var(--h, 0px) + 16px) 8px; margin: 0; width: 280px; border: 3px solid var(--ink); background: var(--tone); color: var(--ink); padding: 14px; font-weight: 500; }
+  #own label { display: flex; justify-content: space-between; align-items: center; min-height: 52px; }
+  #own input { width: 88px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+  #own button { width: 100%; height: 44px; margin-top: 8px; background: var(--paper); }
+
+  /* The letter chart opens over the layouts or the sheet, so the settings and tools stay in view */
+  #app > #glyphs { position: fixed; inset: calc(max(var(--u), 157px) + 16px) 8px 8px calc(2 * var(--u) + 24px); width: auto; height: auto; margin: 0; padding: 0; border: solid var(--ink); border-width: 0 3px 3px; background: var(--paper); color: var(--ink); overflow: auto; }
+  #glyphs header { position: sticky; top: 0; padding: 14px; background: var(--ink); color: var(--paper); display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+  #glyphs h2 { margin: 0 0 2px; font-size: 20px; } #glyphs p { margin: 0; }
+  #glyphs header button { flex: none; height: 40px; padding: 0 16px; background: var(--paper); color: var(--ink); font-weight: 500; }
+  #chart { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px; padding: 4px; }
+  #chart > div { direction: rtl; display: grid; grid-template-columns: 26px 48px 32px 32px 48px; justify-content: space-between; align-items: center; padding: 12px; background: var(--tone); }
+  #chart b { font-size: 24px; font-weight: 400; }
+  #ask { width: min(420px, calc(100vw - 32px)); padding: 24px; border: 3px solid var(--ink); background: var(--tone); color: var(--ink); }
+  #ask::backdrop { background: rgb(0 0 0 / .55); }
+  #ask h2 { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; } #ask p { margin: 8px 0 24px; }
+  #ask form { display: flex; flex-wrap: wrap; gap: 8px; }
+  #ask button { flex: 1 1 auto; height: 48px; padding: 0 16px; background: var(--paper); font-weight: 500; }
+  #ask [autofocus] { background: var(--ink); color: var(--paper); }
+
+  @media (min-width: 901px) { #spell { contain: size; } #three > * { font-size: clamp(12px, 4.3cqw, 15px); } }
+  @media (min-width: 901px) and (max-width: 1150px) { #three > * { aspect-ratio: auto; } }
+  @media (max-width: 900px) {
+    #app { grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(112px, auto);
+      grid-template-areas: "lo lo lo lo un un un ex ex ex" "te te te te te te te te te te" "ch ch ch ch ch dr dr dr dr dr" "ar ar ar ar ar ar ar ar ar ar" "a1 a1 a1 a1 a1 a2 a2 a2 a2 a2" "b1 b1 b1 b1 b1 b2 b2 b2 b2 b2" "c1 c1 c1 c1 c1 c2 c2 c2 c2 c2" "d1 d1 d1 d1 d1 d2 d2 d2 d2 d2"; }
+    .big { width: 40px; }
+    #app > #glyphs { inset: 8px; }
+    #art { height: 100vw; }
+    /* sideways, so an endless wall never hides the settings below it */
+    [data-view=choose] #art { height: auto; min-height: 60vw; container-type: normal; }
+    #wall { position: static; }
+    #six { grid-template-columns: none; grid-template-rows: repeat(3, 42vw); grid-auto-flow: column; grid-auto-columns: calc((100% - 32px) / 2); }
+    .down { display: none; } .side { display: inline; }
+  }
+</style>
+<div id="app" data-view="choose">
+  <div id="brand"><h1><svg viewBox="0 0 106.8 46.8" role="img" aria-label="Kufic"><path fill="currentColor" d="M100 0L106.8 0L106.8 6.8L86.8 6.8L86.8 10L106.8 10L106.8 26.8L76.8 26.8L76.8 36.8L40 36.8L40 30L70 30L70 26.8L60 26.8L60 10L76.8 10L76.8 20L100 20L100 16.8L80 16.8L80 0ZM66.8 20L70 20L70 16.8L66.8 16.8ZM56.8 20L56.8 26.8L36.8 26.8L36.8 36.8L0 36.8L0 20L6.8 20L6.8 30L30 30L30 20L40 20L40 10L56.8 10ZM46.8 20L50 20L50 16.8L46.8 16.8ZM50 0L56.8 0L56.8 6.8L50 6.8ZM20 40L26.8 40L26.8 46.8L20 46.8ZM10 40L16.8 40L16.8 46.8L10 46.8Z"/></svg></h1><button popovertarget="glyphs">Letter shapes</button></div>
+  <section id="type" class="tile" aria-label="Text">
+    <div class="split">
+      <div class="seg" role="group" aria-label="Type in"><button id="latin">Latin</button><button id="arabic" lang="ar" aria-label="Arabic">العربية</button></div>
+      <small id="saved" role="status"></small>
+    </div>
+    <textarea id="text" rows="1" wrap="off" aria-label="Your text" placeholder="Type a name" autocapitalize="words" spellcheck="false"></textarea>
+  </section>
+  <button id="toChoose" class="tile" style="grid-area: ch">1. Choose a layout<svg class="icon big" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>
+  <button id="toDraw" class="tile" style="grid-area: dr">2. Draw by hand<svg class="icon big" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button>
+  <div class="pair" style="grid-area: un">
+    <button id="undo" class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
+    <button id="redo" class="tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg>Redo</button>
+  </div>
+  <div class="pair" style="grid-area: ex">
+    <button id="saveSvg" class="tile" aria-label="Save SVG"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>SVG</button>
+    <button id="savePng" class="tile" aria-label="Save PNG"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>PNG</button>
+  </div>
+  <main id="art">
+    <div id="wall"><div id="six" tabindex="0" role="group" aria-label="Layouts"></div>
+      <div id="bar"><span id="shown" role="status"></span><span id="hintDown" class="down"></span><span id="hintSide" class="side"></span></div></div>
+    <div id="sheet" role="img" hidden></div>
+    <div id="none" role="status" hidden><p id="why"></p><div id="samples" lang="ar"></div></div>
+  </main>
+  <div id="choose">
+    <section id="spell" class="tile" aria-label="Spelling"><span id="spellTitle" role="status"></span><div id="words"></div></section>
+    <div id="say" class="tile" role="group" aria-label="Pronounced as in">Pronounced as in<div class="seg"><button id="id">Indonesian</button><button id="en">English</button></div></div>
+    <div id="three">
+      <label class="tile dial"><span>Lines <output id="linesO"></output></span><span id="bars" aria-hidden="true"></span><i></i><input type="range" id="lines" min="0"></label>
+      <label class="tile dial"><span>Extra width <output id="extraO"></output></span><span id="reach" aria-hidden="true"></span><i></i><input type="range" id="extra" min="0" max="16"></label>
+      <button id="fill" class="tile"><span>Grow stems <b id="fillO"></b></span><svg id="stems" viewBox="8 0 86 60" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path fill="currentColor"/></svg></button>
+    </div>
+  </div>
+  <div id="tools" class="tools" hidden></div>
+  <label id="thick" class="tile dial"><span class="split">Thickness <output id="weightO"></output></span><span id="kaf" aria-hidden="true"></span><i></i><input type="range" id="weight" min="40" max="85"></label>
+  <div id="colours" class="tile" role="group" aria-label="Colours">Colours<div id="pairs"></div></div>
+  <section id="glyphs" popover aria-labelledby="glyphsTitle">
+    <header><div><h2 id="glyphsTitle">Letter shapes</h2><p>Right to left: alone, start, middle, end. A gap means the letter has no such form.</p></div><button popovertarget="glyphs" popovertargetaction="hide">Close</button></header>
+    <div id="chart" lang="ar"></div>
+  </section>
+</div>
+<div id="own" popover aria-label="Your own colours">
+  <label>Lettering <input type="color" id="ink"></label>
+  <label>Background <input type="color" id="paper"></label>
+  <button id="swap">Swap</button>
+</div>
+<dialog id="ask" closedby="any" aria-labelledby="askTitle" aria-describedby="askText">
+  <h2 id="askTitle"></h2><p id="askText"></p>
+  <form method="dialog"><button autofocus>Keep my drawing</button><button id="askYes" value="yes"></button></form>
+</dialog>
+<script src="kufic.js"></script>
+<script src="latin.js"></script>
+<script>
+const $ = q => document.getElementById(q), app = $('app'), six = $('six'), art = $('art'), sheet = $('sheet');
+const PAIRS = [['Turquoise glaze', '#0b6268', '#f1f7f3', '#ff7a2f'], ['Saffron and indigo', '#f6bc2f', '#22235b', '#c2261a'], ['Cobalt and gold', '#1c2c80', '#f6c64f', '#ff6b57'], ['Fired brick', '#8a3420', '#f8e9da', '#6fb7e8'], ['Black on white', '#ffffff', '#000000', '#1a56db']];
+const TOOLS = [
+  ['drag', 'a1', 'Drag lines', 'M3 6v12M21 6v12M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4', 'Pull the end of a line to make it longer or shorter. Pull a line sideways to move it.'],
+  ['move', 'a2', 'Move letters', 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', 'Drag joined letters, dots included. Hold Shift for the whole word.'],
+  ['draw', 'b1', 'Draw', 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', 'Drag to draw a stroke. Click a gap to fill it. Right-click erases.'],
+  ['erase', 'b2', 'Erase', 'M9 20l-5-5L14 5l6 6-9 9zM9 10l6 6M11 20h9', 'Drag over anything to erase it.'],
+  ['hamza', 'c1', 'Hamza', 'M16 6h-4a4 4 0 0 0 0 8h3M7 19l10-5', 'Click a spot to place a small hamza.']];
+const sig = c => [...c.keys()].sort().join(' '), count = t => t.split(/\s+/).filter(Boolean).length;
+
+// What you chose, and the piece itself: { cells, edited, undo, redo } plus the visible part of the sheet
+const S = { view: 'choose', latin: 'Ramadan Kareem', ar: '', from: '', arabic: false, lang: /^id/i.test(navigator.language) ? 'id' : 'en', picks: {}, lines: 0, extra: 0, fill: true, weight: 68, paper: PAIRS[0][1], ink: PAIRS[0][2], tool: 'drag' };
+let E = { cells: new Map(), edited: false, undo: [], redo: [] };
+let units = [], text = '', bad = [], key = '', list = [], more, done = true, timer = 0, want = 12, total = 0, drawn = '', end = false, pen = null, stored = true;
+
+// ---- Saving. ponytail: one saved piece per browser, last tab wins; add named pieces if you need several
+const KEY = 'kufic-2', OLD = 'kufic'; // the first version's piece is read once and left as it was
+const pack = e => ({ cells: [...e.cells], edited: e.edited }), unpack = e => ({ cells: new Map(e.cells), edited: e.edited });
+function store() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ S, E: { ...pack(E), undo: E.undo.slice(-50).map(pack), redo: E.redo.slice(-50).map(pack) } }));
+    stored = true;
+  } catch { stored = false; }
+  $('saved').textContent = stored ? 'Saved in this browser' : 'Autosave is not working. Save the SVG before you leave.';
+}
+function restore() {
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch {} };
+  const d = get(KEY), o = !d && get(OLD);
+  if (d) { Object.assign(S, d.S); E = { ...unpack(d.E), undo: d.E.undo.map(unpack), redo: d.E.redo.map(unpack) }; }
+  else if (o) {
+    const [ar, lines, extra, weight, ink, paper, latin = '', lang = S.lang] = o.f;
+    Object.assign(S, { lines: +lines, extra: +extra, weight: +weight, ink, paper, latin, lang, fill: o.fill, picks: o.chosen || {} });
+    read();
+    if (text !== ar) Object.assign(S, { arabic: true, ar, from: text });
+    if (o.E) E = { cells: new Map(o.E.cells), edited: o.E.undo.length > 0, undo: o.E.undo.map((c, i) => ({ cells: new Map(c), edited: i > 0 })), redo: o.E.redo.map(c => ({ cells: new Map(c), edited: true })) };
+    else { const l = Kufic.generate(ar, S).layouts; if (l.length) E.cells = Kufic.toCells(l[Math.min(o.at, l.length - 1)]); }
+    if (o.E?.open) S.view = 'draw';
+  }
+  regenerate(E.edited || E.cells.size > 0);
+  if (E.cells.size || S.view === 'draw') room();
+  render();
+}
+addEventListener('beforeunload', e => { if (!stored && (E.edited || E.undo.length)) e.preventDefault(); });
+
+// ---- Text and layouts
+const pickKey = u => S.lang + ' ' + u.latin, spelling = u => u.options.includes(S.picks[pickKey(u)]) ? S.picks[pickKey(u)] : u.options[0];
+function read() {
+  units = S.arabic ? [] : Latin.convert(S.latin, S.lang);
+  text = S.arabic ? S.ar : units.map(l => l.map(spelling).join(' ')).join('\n').trim();
+}
+const rowsTyped = () => text.split('\n').filter(l => l.trim()).length, maxLines = () => rowsTyped() > 1 ? 0 : Math.max(1, Math.min(6, count(text)));
+function grow() {
+  const n = more.next();
+  if (n.done) done = true; else list.push(n.value);
+  return !n.done;
+}
+function regenerate(keep) {
+  read();
+  const o = { lines: Math.min(S.lines, maxLines()), extra: S.extra, fill: S.fill }, k = JSON.stringify([text, o]);
+  if (k === key) return;
+  key = k; list = []; done = false; bad = Kufic.generate(text, { tries: 1 }).bad;
+  more = Kufic.variety(text, o);
+  // Fill the first screen at once if that is quick; for long names the rest follows in the background
+  const late = performance.now() + 50;
+  while (grow() && list.length < 6 && performance.now() < late);
+  if (!keep && !(E.edited && E.cells.size)) start(list[0]?.cells || new Map());
+}
+function change(o) { Object.assign(S, o, { view: 'choose' }); want = 12; regenerate(); render(); six.scrollTo(0, 0); }
+// Another layout goes on the undo list only if there is drawing to lose
+function start(cells) {
+  const old = E;
+  E = { cells, edited: false, undo: old.edited ? [...old.undo, snap()] : old.undo, redo: [] };
+  room();
+}
+const place = () => { const mine = sig(E.cells); return E.cells.size ? list.findIndex(l => l.id === mine) : -1; };
+
+// Ask first, but only when there is hand drawing to lose
+function ask(title, info, yes, go) {
+  if (!E.edited || !E.cells.size) return go();
+  const d = $('ask');
+  $('askTitle').textContent = title; $('askText').textContent = info; $('askYes').textContent = yes;
+  d.returnValue = ''; d.onclose = () => { if (d.returnValue === 'yes') go(); };
+  d.showModal();
+}
+
+function tile(cells, name, label, on, pick) {
+  const b = document.createElement('button');
+  b.className = 'tile'; b.ariaLabel = name; b.ariaPressed = on; b.textContent = label; b.onclick = pick;
+  b.insertAdjacentHTML('beforeend', Kufic.paint(cells, { weight: S.weight / 100, ink: 'currentColor', pad: 0 }));
+  return b;
+}
+function wall() {
+  const at = place(), front = at < 0 && E.cells.size, draw = () => { S.view = 'draw'; render(); };
+  const k = [key, S.weight, at, front && sig(E.cells)].join('|'), { scrollTop, scrollLeft } = six;
+  total = list.length + (front ? 1 : 0);
+  if (k !== drawn) { drawn = k; six.replaceChildren(); }
+  for (let n = six.children.length; n < Math.min(total, want); n++) {
+    const i = front ? n - 1 : n, name = E.edited ? 'Your drawing' : 'Chosen';
+    six.append(i < 0 ? tile(E.cells, name, name, true, draw)
+      : tile(list[i].cells, 'Layout ' + (i + 1), i === at ? 'Chosen' : '', i === at, () => {
+        if (i === at) return draw();
+        ask('Replace your drawing?', 'This layout will take the place of what you drew by hand. Undo brings your drawing back.', 'Use this layout', () => { start(list[i].cells); draw(); });
+      }));
+  }
+  if (six.scrollTop !== scrollTop || six.scrollLeft !== scrollLeft) six.scrollTo(scrollLeft, scrollTop);
+  $('none').hidden = total > 0;
+  $('samples').hidden = !!text;
+  $('why').textContent = !text ? 'Type a name, or start with one of these.' : bad.length ? noShape() : 'This does not fit. Try fewer lines.';
+  bar(); ahead();
+}
+const noShape = () => /[a-z]/i.test(bad.join('')) ? 'Switch to Latin to type Latin letters.' : 'No shape yet for ' + bad.join(' ');
+function bar() {
+  const n = six.children.length, all = done && total <= n, ended = all && end;
+  $('bar').classList.toggle('more', n > 0 && !ended);
+  $('shown').textContent = !n ? '' : !all ? 'Showing the first ' + n : n === 1 ? 'Only 1 layout' : 'All ' + n + ' layouts';
+  $('hintDown').textContent = !n ? '' : !ended ? 'Scroll down for more' : n > 6 ? 'You are at the bottom' : 'That is all of them';
+  $('hintSide').textContent = !n ? '' : !ended ? 'Swipe for more' : 'That is all of them';
+}
+// Within one screen of the end, put six more on the wall
+function reach() {
+  if (S.view !== 'choose') return;
+  const side = six.scrollWidth > six.clientWidth + 1, see = side ? six.clientWidth : six.clientHeight, left = side ? six.scrollWidth - six.scrollLeft - see : six.scrollHeight - six.scrollTop - see;
+  end = left < 2;
+  if (six.children.length >= want && left < see) { want += 6; wall(); } else bar();
+}
+six.onscroll = reach;
+// Make the next layouts in the background, a little ahead of the scrolling, so typing and scrolling never wait
+function ahead() {
+  if (timer || done || S.view !== 'choose' || list.length > want + 12) return;
+  timer = setTimeout(() => {
+    timer = 0;
+    if (S.view !== 'choose') return;
+    grow();
+    if (done || list.length <= 6 || (list.length % 6 === 0 && six.children.length < want)) { wall(); reach(); } else ahead();
+  }, 15);
+}
+
+// ---- Drawing by hand
+// Two free strokes stay around the piece; the sheet only changes when the drawing comes near its edge
+function room() {
+  const b = Kufic.bounds(E.cells) || [0, 0, 16, 12], ev = v => Math.floor(v / 2) * 2, n = [ev(b[0]) - 4, ev(b[1]) - 4, ev(b[2] + 1) + 4, ev(b[3] + 1) + 4], v = E.view, o = E.box || n;
+  if (v && n[0] >= v[0] && n[1] >= v[1] && n[2] <= v[2] && n[3] <= v[3]) return;
+  E.box = [Math.min(o[0], n[0]), Math.min(o[1], n[1]), Math.max(o[2], n[2]), Math.max(o[3], n[3])]; E.view = null;
+}
+// Add free squares until the sheet has the shape of its space; try a few sizes and keep the one with the least left over
+function fit() {
+  const r = art.clientWidth / art.clientHeight;
+  if (E.view && E.ratio === r) return;
+  const b = E.box, c = (b[2] - b[0]) / 2 + 1, n = (b[3] - b[1]) / 2 + 1, gap = 1 - S.weight / 100;
+  let best = [9, c, n];
+  for (let h = Math.max(n, Math.ceil(c / r)), stop = h + 4; h < stop; h++) {
+    const x = (h - gap) * r + gap, w = Math.floor(x + .02), lost = (x - w) / x;
+    if (w >= c && lost < best[0] - .004) best = [lost, w, h];
+  }
+  const dx = Math.floor((best[1] - c) / 2), dy = Math.floor((best[2] - n) / 2);
+  E.ratio = r; E.view = [b[0] - 2 * dx, b[1] - 2 * dy, b[2] + 2 * (best[1] - c - dx), b[3] + 2 * (best[2] - n - dy)];
+}
+function paint() {
+  fit();
+  sheet.innerHTML = Kufic.paint(E.cells, { weight: S.weight / 100, ink: 'currentColor', pad: 0, box: E.view, grid: true, ghost: pen?.ghost });
+}
+new ResizeObserver(() => { if (S.view === 'draw' && !pen) paint(); else reach(); }).observe(art);
+const snap = () => { const { cells, edited, box, view, ratio } = E; return { cells, edited, box, view, ratio }; };
+function swap(from, to) {
+  if (pen || !E[from].length) return;
+  E[to].push(snap());
+  Object.assign(E, { box: null, view: null }, E[from].pop());
+  room(); S.view = 'draw'; render();
+}
+// Pointer position as the exact cell under it, plus the nearest stroke position
+function spot(e) {
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(sheet.firstChild.getScreenCTM().inverse()), w = S.weight / 100;
+  const f = (v, o) => { const u = v / 20, i = Math.floor(u); return [o + 2 * i + (u - i < w ? 0 : 1), o + 2 * Math.round(u - w / 2)]; };
+  const [x, nx] = f(p.x, E.view[0]), [y, ny] = f(p.y, E.view[1]);
+  return { cell: [x, y], node: [nx, ny] };
+}
+const line = ([x, y], [X, Y], hit) => { hit(x, y); while (x !== X) hit(x += Math.sign(X - x), y); while (y !== Y) hit(x, y += Math.sign(Y - y)); };
+const inside = (x, y) => x >= E.view[0] && x <= E.view[2] && y >= E.view[1] && y <= E.view[3];
+const ink = (x, y) => inside(x, y) && E.cells.set(x + ',' + y, '#'), rub = (x, y) => E.cells.delete(x + ',' + y);
+sheet.onpointerdown = e => {
+  if (pen || e.button === 1) return;
+  e.preventDefault();
+  const s = spot(e), use = e.button === 2 ? 'erase' : S.tool;
+  sheet.setPointerCapture(e.pointerId);
+  pen = { id: e.pointerId, tool: use, from: s.node, last: s, before: E.cells };
+  E.cells = new Map(E.cells);
+  if (use === 'move') pen.keys = Kufic.pick(E.cells, E.cells.has(s.cell.join()) ? s.cell.join() : s.node.join(), e.shiftKey);
+  if (use === 'draw') ink(...s.cell);
+  else if (use === 'erase') rub(...s.cell);
+  else if (use === 'hamza' && inside(...s.node)) E.cells.set(s.node.join(), 'h');
+  paint();
+};
+sheet.onpointermove = e => {
+  if (pen?.id !== e.pointerId || pen.tool === 'hamza') return;
+  const s = spot(e), by = [0, 1].map(a => (s.node[a] - pen.from[a]) / 2);
+  if (pen.tool === 'move') {
+    const m = Kufic.move(pen.before, pen.keys, by[0], by[1], E.view);
+    if (m.ok) E.cells = m.cells; // otherwise stay at the last spot that fits
+    pen.ghost = m.ok ? null : m.moved;
+  } else if (pen.tool === 'drag') {
+    const a = Math.abs(by[1]) > Math.abs(by[0]) ? 1 : 0, [x, y] = pen.from, dot = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => !pen.before.has(`${x + i},${y + j}`));
+    E.cells = Kufic.drag(pen.before, pen.from, a, by[a], E.view);
+    if (dot && by[a] && by[1 - a]) { // loose dots move both ways, if the first leg was free
+      const mid = a ? [x, y + 2 * by[a]] : [x + 2 * by[a], y];
+      if (E.cells.has(mid.join()) && !pen.before.has(mid.join())) E.cells = Kufic.drag(E.cells, mid, 1 - a, by[1 - a], E.view);
+    }
+  } else if (pen.tool === 'erase') line(pen.last.cell, s.cell, rub);
+  else if (s.node.join() !== pen.last.node.join()) line(pen.last.node, s.node, ink);
+  pen.last = s;
+  paint();
+};
+sheet.onpointerup = sheet.onpointercancel = e => {
+  if (pen?.id !== e.pointerId) return;
+  const { before } = pen, now = Kufic.adopt(E.cells);
+  pen = null;
+  if (before.size !== now.size || [...now].some(([k, v]) => before.get(k) !== v)) {
+    E.undo.push({ ...snap(), cells: before }); E.redo = []; E.cells = now; E.edited = true; room();
+  } else E.cells = before;
+  render();
+};
+sheet.oncontextmenu = e => e.preventDefault();
+
+// ---- Everything on screen follows S and E
+const press = (id, on) => { $(id).ariaPressed = on; }, dial = (id, v, max, min = 0) => { const i = $(id); i.min = min; i.max = max; i.value = v; i.previousElementSibling.style.width = max > min ? (v - min) / (max - min) * 100 + '%' : 0; };
+const KAF = Kufic.toCells(Kufic.generate('ك', { lines: 1, fill: false }).layouts[0]);
+let current; // the settings of the chosen layout, which the tiles show and change
+function render() {
+  const draw = S.view === 'draw', preset = PAIRS.find(p => p[1] === S.paper && p[2] === S.ink), css = document.documentElement.style;
+  css.setProperty('--paper', S.paper); css.setProperty('--ink', S.ink); css.setProperty('--mark', preset?.[3] || '#e0452a');
+  app.dataset.view = S.view;
+  $('wall').hidden = $('choose').hidden = draw; sheet.hidden = $('tools').hidden = !draw;
+  press('toChoose', !draw); press('toDraw', draw);
+  $('undo').disabled = !E.undo.length; $('redo').disabled = !E.redo.length;
+  $('saveSvg').disabled = $('savePng').disabled = $('clear').disabled = !E.cells.size;
+
+  const typed = S.arabic ? S.ar : S.latin, box = $('text');
+  if (box.value !== typed) box.value = typed;
+  box.dir = S.arabic ? 'rtl' : 'ltr'; box.lang = S.arabic ? 'ar' : S.lang; box.classList.toggle('many', typed.includes('\n'));
+  press('latin', !S.arabic); press('arabic', S.arabic); press('id', S.lang === 'id'); press('en', S.lang === 'en');
+  words();
+
+  current = list[place()] || { lines: Math.min(S.lines, maxLines()), extra: S.extra, rows: list[0]?.rows || 1 };
+  const max = maxLines();
+  dial('lines', current.lines, max); $('lines').disabled = !max;
+  $('linesO').value = max ? current.lines || 'auto' : 'as typed';
+  $('bars').replaceChildren(...Array.from({ length: current.lines || current.rows }, () => document.createElement('span')));
+  dial('extra', current.extra, 16); $('extraO').value = current.extra; $('reach').style.width = 40 + current.extra / 16 * 60 + '%';
+  press('fill', S.fill); $('fillO').textContent = S.fill ? 'on' : 'off';
+  $('stems').firstElementChild.setAttribute('d', S.fill ? 'M8 0h14v60h-14zM32 0h14v60h-14zM56 0h14v60h-14zM80 0h14v60h-14z' : 'M8 0h14v60h-14zM32 34h14v26h-14zM56 20h14v40h-14zM80 34h14v26h-14z');
+  dial('weight', S.weight, 85, 40); $('weightO').value = S.weight + '%';
+  $('kaf').innerHTML = Kufic.paint(KAF, { weight: S.weight / 100, ink: 'currentColor', pad: 0 });
+
+  [...$('pairs').children].forEach((b, i) => { b.ariaPressed = PAIRS[i] ? PAIRS[i] === preset : !preset; });
+  const own = $('pairs').lastElementChild;
+  own.style.cssText = preset ? '--p: var(--paper); --i: var(--ink)' : `--p: ${S.paper}; --i: ${S.ink}`;
+  $('ink').value = S.ink; $('paper').value = S.paper;
+  for (const b of $('tools').children) if (b.dataset.tool) b.ariaPressed = b.dataset.tool === S.tool;
+
+  $('none').hidden = true;
+  if (draw) { sheet.classList.toggle('grab', S.tool === 'drag' || S.tool === 'move'); sheet.ariaLabel = text + ' in square Kufic'; paint(); } else { wall(); reach(); }
+  store();
+}
+function words() {
+  const flat = units.flat(), k = JSON.stringify([S.lang, flat]), box = $('words');
+  $('spellTitle').textContent = bad.length && list.length ? noShape() : S.arabic ? 'Drawn exactly as you type it' : flat.length > 4 ? `Please check all ${flat.length} words` : flat.some(u => !u.known) ? 'Guessed spelling, please check' : 'Spelling';
+  if (box.dataset.k !== k) {
+    box.dataset.k = k;
+    box.replaceChildren(...flat.map(u => {
+      const row = document.createElement('label'), name = document.createElement('span'), sel = document.createElement('select');
+      name.textContent = u.latin; sel.dir = 'rtl'; sel.lang = 'ar';
+      for (const [label, some] of [['Recommended', u.options.slice(0, 1)], ['Other spellings', u.options.slice(1)]]) {
+        if (!some.length) continue;
+        const g = document.createElement('optgroup');
+        g.label = label; g.append(...some.map(o => new Option(o, o))); sel.append(g);
+      }
+      sel.onchange = () => change({ picks: { ...S.picks, [pickKey(u)]: sel.value } });
+      row.append(name, sel);
+      return row;
+    }));
+  }
+  [...box.children].forEach((row, i) => { row.lastChild.value = spelling(flat[i]); });
+}
+
+// ---- Controls
+for (const [id, area, name, icon, hint] of TOOLS) $('tools').insertAdjacentHTML('beforeend', `<button class="tile" data-tool="${id}" style="grid-area: ${area}">${name}<small>${hint}</small><svg class="icon big" viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg></button>`);
+$('tools').insertAdjacentHTML('beforeend', '<button id="clear" class="tile" style="grid-area: c2">Clear all<svg class="icon big" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>');
+$('tools').onclick = e => { const t = e.target.closest('[data-tool]'); if (t) { S.tool = t.dataset.tool; render(); } };
+$('clear').onclick = () => ask('Clear your drawing?', 'This removes everything on the sheet. Undo brings it back.', 'Clear all', () => { E.undo.push(snap()); E.redo = []; E.cells = new Map(); E.edited = true; render(); });
+$('undo').onclick = () => swap('undo', 'redo'); $('redo').onclick = () => swap('redo', 'undo');
+addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.target.id === 'text' || $('ask').open) return;
+  e.preventDefault(); e.shiftKey ? swap('redo', 'undo') : swap('undo', 'redo');
+});
+$('toDraw').onclick = () => { S.view = 'draw'; if (!E.box) room(); render(); };
+$('toChoose').onclick = () => {
+  S.view = 'choose'; render();
+  const t = six.querySelector('[aria-pressed=true]');
+  if (t) six.scrollTo(t.offsetLeft, t.offsetTop);
+};
+$('text').oninput = e => change({ [S.arabic ? 'ar' : 'latin']: e.target.value });
+$('latin').onclick = () => { if (S.arabic) change({ arabic: false }); };
+// Arabic starts from the Latin spelling, but your own Arabic stays if the Latin has not changed since
+$('arabic').onclick = () => { if (!S.arabic) change({ arabic: true, ...(text && text !== S.from && { ar: text, from: text }) }); };
+for (const l of ['id', 'en']) $(l).onclick = () => change({ lang: l });
+$('lines').oninput = e => change({ extra: current.extra, lines: +e.target.value });
+$('extra').oninput = e => change({ lines: current.lines, extra: +e.target.value });
+$('fill').onclick = () => change({ lines: current.lines, extra: current.extra, fill: !S.fill });
+$('weight').oninput = e => { S.weight = +e.target.value; render(); };
+for (const [name, p, i] of PAIRS) {
+  const b = document.createElement('button');
+  b.ariaLabel = name; b.style.cssText = `--p: ${p}; --i: ${i}`; b.append(document.createElement('span'));
+  b.onclick = () => { S.paper = p; S.ink = i; render(); };
+  $('pairs').append(b);
+}
+$('pairs').insertAdjacentHTML('beforeend', '<button aria-label="Your own colours" popovertarget="own"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>');
+$('own').onbeforetoggle = () => $('own').style.setProperty('--h', innerHeight - $('colours').getBoundingClientRect().top + 'px');
+for (const i of ['ink', 'paper']) $(i).oninput = e => { S[i] = e.target.value; render(); };
+$('swap').onclick = () => { [S.ink, S.paper] = [S.paper, S.ink]; render(); };
+for (const s of ['رمضان كريم', 'أستغفر الله', 'إن المتقين في جنات وعيون', 'عيد مبارك', 'السلام عليكم']) {
+  const b = document.createElement('button');
+  b.textContent = s; b.onclick = () => change({ arabic: true, ar: s }); $('samples').append(b);
+}
+// Drawn when opened, in the thickness you are using
+$('glyphs').onbeforetoggle = e => {
+  if (e.newState === 'open') $('chart').innerHTML = Kufic.letters.map(ch => `<div><b>${ch}</b>${['s', 'i', 'm', 'f'].map(f => {
+    const l = Kufic.letter(ch, f);
+    return l ? Kufic.svg(l, { weight: S.weight / 100, pad: 0, unit: 8, ink: 'currentColor' }) : '<i></i>';
+  }).join('')}</div>`).join('');
+};
+const save = (url, ext) => Object.assign(document.createElement('a'), { href: url, download: 'kufic.' + ext }).click();
+const svgUrl = () => URL.createObjectURL(new Blob([Kufic.paint(E.cells, { weight: S.weight / 100, ink: S.ink, paper: S.paper, unit: 80 })], { type: 'image/svg+xml' }));
+$('saveSvg').onclick = () => save(svgUrl(), 'svg');
+$('savePng').onclick = async () => {
+  const img = new Image(); img.src = svgUrl(); await img.decode();
+  const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
+  c.getContext('2d').drawImage(img, 0, 0); save(c.toDataURL('image/png'), 'png');
+};
+restore();
+</script>
+</html>
