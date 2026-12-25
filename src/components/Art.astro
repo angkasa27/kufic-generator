@@ -1,0 +1,11 @@
+---
+import { SAMPLES } from '../lib/data.js';
+---
+<main id="art">
+  <div id="wall">
+    <div id="six" tabindex="0" role="group" aria-label="Layouts"></div>
+    <div id="bar"><span id="shown" role="status"></span><span id="hintDown" class="down"></span><span id="hintSide" class="side"></span></div>
+  </div>
+  <div id="sheet" role="img" hidden></div>
+  <div id="none" role="status" hidden><p id="why"></p><div id="samples" lang="ar">{SAMPLES.map(s => <button>{s}</button>)}</div></div>
+</main>

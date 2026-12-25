@@ -1,0 +1,16 @@
+<div id="own" popover aria-label="Your own colours">
+  <label>Lettering <input type="color" id="ink"></label>
+  <label>Background <input type="color" id="paper"></label>
+  <button id="swap">Swap</button>
+</div>
+<div id="copy" popover aria-label="Save or open a copy">
+  <p>Your piece is saved in this browser only. Save a copy as a file to back it up or move it to another computer.</p>
+  <p id="copyBad" role="alert" hidden><strong>That file is not a saved piece. Choose a kufic.json file.</strong></p>
+  <button id="saveCopy">Save a copy</button>
+  <button id="openCopy">Open a copy</button>
+  <input type="file" id="copyFile" accept=".json,application/json" hidden>
+</div>
+<dialog id="ask" closedby="any" aria-labelledby="askTitle" aria-describedby="askText">
+  <h2 id="askTitle"></h2><p id="askText"></p>
+  <form method="dialog"><button autofocus>Keep my drawing</button><button id="askYes" value="yes"></button></form>
+</dialog>

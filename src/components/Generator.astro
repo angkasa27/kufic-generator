@@ -1,0 +1,21 @@
+---
+import Header from './Header.astro';
+import Art from './Art.astro';
+import Choose from './Choose.astro';
+import Tools from './Tools.astro';
+import Look from './Look.astro';
+import LetterChart from './LetterChart.astro';
+import Dialogs from './Dialogs.astro';
+---
+<div id="app" data-view="choose">
+  <Header />
+  <Art />
+  <Choose />
+  <Tools />
+  <Look />
+  <LetterChart />
+</div>
+<Dialogs />
+<script>
+  import '../scripts/app.js';
+</script>

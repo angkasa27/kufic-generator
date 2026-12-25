@@ -1,0 +1,9 @@
+---
+import Icon from './Icon.astro';
+import { PAIRS } from '../lib/data.js';
+---
+<label id="thick" class="tile dial"><span class="split">Thickness <output id="weightO"></output></span><span id="kaf" aria-hidden="true"></span><i></i><input type="range" id="weight" min="40" max="85"></label>
+<div id="colours" class="tile" role="group" aria-label="Colours">
+  Colours
+  <div id="pairs">{PAIRS.map(([name, paper, ink]) => <button aria-label={name} data-paper={paper} data-ink={ink} style={`--p: ${paper}; --i: ${ink}`}><span></span></button>)}<button aria-label="Your own colours" popovertarget="own"><Icon d="M12 4v16M4 12h16" /></button></div>
+</div>

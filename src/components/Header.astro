@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+---
+<div id="brand"><h1><svg viewBox="0 0 106.8 46.8" role="img" aria-label="Kufic"><path fill="currentColor" d="M100 0L106.8 0L106.8 6.8L86.8 6.8L86.8 10L106.8 10L106.8 26.8L76.8 26.8L76.8 36.8L40 36.8L40 30L70 30L70 26.8L60 26.8L60 10L76.8 10L76.8 20L100 20L100 16.8L80 16.8L80 0ZM66.8 20L70 20L70 16.8L66.8 16.8ZM56.8 20L56.8 26.8L36.8 26.8L36.8 36.8L0 36.8L0 20L6.8 20L6.8 30L30 30L30 20L40 20L40 10L56.8 10ZM46.8 20L50 20L50 16.8L46.8 16.8ZM50 0L56.8 0L56.8 6.8L50 6.8ZM20 40L26.8 40L26.8 46.8L20 46.8ZM10 40L16.8 40L16.8 46.8L10 46.8Z"/></svg></h1><button popovertarget="glyphs">Letter shapes</button></div>
+<section id="type" class="tile" aria-label="Text">
+  <div class="split">
+    <div class="seg" role="group" aria-label="Type in"><button id="latin">Latin</button><button id="arabic" lang="ar" aria-label="Arabic">العربية</button></div>
+    <button id="saved" popovertarget="copy" aria-live="polite">Saved in this browser</button>
+  </div>
+  <textarea id="text" rows="1" wrap="off" aria-label="Your text" placeholder="Type a name" autocapitalize="words" spellcheck="false"></textarea>
+</section>
+<button id="toChoose" class="tile" style="grid-area: ch">1. Choose a layout<Icon big d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></button>
+<button id="toDraw" class="tile" style="grid-area: dr">2. Draw by hand<Icon big d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4" /></button>
+<div class="pair" style="grid-area: un">
+  <button id="undo" class="tile"><Icon d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3" />Undo</button>
+  <button id="redo" class="tile"><Icon d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h3" />Redo</button>
+</div>
+<div class="pair" style="grid-area: ex">
+  <button id="saveSvg" class="tile" aria-label="Save SVG"><Icon d="M12 3v12M7 10l5 5 5-5M4 20h16" />SVG</button>
+  <button id="savePng" class="tile" aria-label="Save PNG"><Icon d="M12 3v12M7 10l5 5 5-5M4 20h16" />PNG</button>
+</div>

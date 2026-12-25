@@ -1,0 +1,8 @@
+---
+import Icon from './Icon.astro';
+import { TOOLS } from '../lib/data.js';
+---
+<div id="tools" class="tools" hidden>
+  {TOOLS.map(t => <button class="tile" data-tool={t.id} style={`grid-area: ${t.area}`}>{t.name}<small>{t.hint}</small><Icon big d={t.icon} /></button>)}
+  <button id="clear" class="tile" style="grid-area: c2">Clear all<Icon big d="M5 5l14 14M19 5L5 19" /></button>
+</div>

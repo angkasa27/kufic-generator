@@ -1,0 +1,134 @@
+:root { --paper: #0b6268; --ink: #f1f7f3; --mark: #ff7a2f; --tone: color-mix(in srgb, var(--paper) 91%, var(--ink)); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.3 Rubik, "Geeza Pro", system-ui, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button { border: 0; }
+button:disabled { opacity: .45; cursor: default; }
+svg { display: block; }
+small { font-size: 13px; font-weight: 400; }
+:focus-visible, .dial:focus-within { outline: 3px solid currentColor; outline-offset: -7px; }
+#text:focus-visible { outline: 0; } #type:has(#text:focus-visible) { outline: 3px solid; outline-offset: -3px; }
+.icon { width: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
+.big { width: 48px; max-width: 100%; align-self: flex-end; }
+
+/* One wall of tiles. Only the text box grows: every other column is as wide as a row is high. */
+#app { display: grid; gap: 8px; padding: 8px; min-height: 100vh;
+  --u: min(max(152px, (100vh - 48px) / 5), (100vw - 72px) / 8);
+  grid-template-columns: var(--u) var(--u) minmax(0, 1fr) repeat(4, var(--u)); grid-template-rows: repeat(5, minmax(152px, 1fr));
+  grid-template-areas: "lo te te ch dr un ex" "a1 a2 ar ar ar ar ar" "b1 b2 ar ar ar ar ar" "c1 c2 ar ar ar ar ar" "d1 d2 ar ar ar ar ar"; }
+#app > * { min-width: 0; position: relative; }
+.tile { padding: 14px; background: var(--tone); color: var(--ink); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; text-align: left; font-weight: 500; }
+.tile[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.tile b, .tile output { font-weight: 400; }
+#brand { grid-area: lo; display: flex; flex-direction: column; gap: 8px; }
+#brand button { flex: none; height: 40px; padding: 0 8px; background: var(--tone); font-weight: 500; }
+h1 { flex: 1; min-height: 0; margin: 0; padding: 0 14px; display: grid; place-items: center; }
+h1 svg { width: 100%; max-width: 128px; }
+.pair { display: flex; flex-direction: column; gap: 8px; }
+.pair .tile { flex: 1; min-width: 0; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; }
+.seg { display: flex; gap: 4px; }
+.seg button { flex: 1 1 auto; height: 40px; padding: 0 8px; background: var(--paper); }
+.seg [aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+
+#type { grid-area: te; }
+#type .split { align-items: center; flex-wrap: nowrap; }
+#type .seg { gap: 0; } #type .seg button { padding: 0 14px; }
+#saved { padding: 8px 0; background: none; font-size: 13px; text-align: right; text-decoration: underline; text-underline-offset: 3px; }
+#saved:focus-visible { outline-offset: 0; }
+#text { display: block; width: 100%; height: 64px; padding: 0; border: 0; border-bottom: 4px solid; border-radius: 0; background: none; resize: none; overflow: auto; scrollbar-width: none; font-size: clamp(30px, 3.06vw, 44px); line-height: 60px; font-weight: 800; letter-spacing: -.02em; }
+#text.many { font-size: 24px; line-height: 30px; }
+#text::placeholder { color: inherit; opacity: .45; }
+
+/* The wall of layouts and the drawing sheet share one place */
+#art { grid-area: ar; container-type: size; }
+#wall { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; }
+#six { position: relative; flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; display: grid; align-content: start; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: calc((100cqh - 64px) / 2); }
+@container (min-aspect-ratio: 1.62) { #six { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-aspect-ratio: 2.09) { #six { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@container (min-aspect-ratio: 2.55) { #six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+#six .tile { position: relative; min-width: 0; min-height: 0; justify-content: flex-start; }
+#six svg { position: absolute; inset: 40px 28px; width: calc(100% - 56px); height: calc(100% - 80px); }
+#bar { flex: none; height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-weight: 500; }
+#bar.more { background: var(--ink); color: var(--paper); }
+.side { display: none; }
+#sheet { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+#sheet.grab { cursor: grab; } #sheet.grab:active { cursor: grabbing; }
+#sheet svg { width: 100%; height: 100%; }
+#sheet pattern rect { opacity: .09; }
+#sheet path + path { fill: var(--mark); opacity: .7; }
+#none { position: absolute; inset: 0; padding: 24px; display: grid; place-content: center; justify-items: center; gap: 24px; text-align: center; font-size: 24px; font-weight: 500; }
+#none p { margin: 0; }
+#samples { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#samples button { min-height: 48px; padding: 0 16px; background: var(--tone); font-size: 20px; }
+
+#choose { grid-column: a1-start / a2-end; grid-row: a1-start / c1-end; display: flex; flex-direction: column; gap: 8px; }
+#choose > * { flex: none; }
+#choose > #spell { flex: 1 1 auto; min-height: 0; }
+#words { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+#words::-webkit-scrollbar { width: 6px; } #words::-webkit-scrollbar-thumb { background: currentColor; }
+/* a long name keeps its size and pushes its spelling onto the next row */
+#words label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 400; }
+#words span { min-width: min(130px, 40%); max-width: 100%; overflow-wrap: anywhere; text-transform: capitalize; }
+#words select { flex: 1 1 auto; min-width: 150px; max-width: 100%; height: 48px; padding: 0 12px; border: 0; border-radius: 0; background: var(--paper); font-size: 24px; }
+#say { flex-flow: row wrap; align-items: center; gap: 6px 10px; }
+#say .seg { flex: 1 1 auto; }
+#three { container-type: inline-size; display: grid; place-items: stretch; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#three > * { position: relative; min-width: 0; padding: 10px; aspect-ratio: 1; }
+#three > button[aria-pressed] { background: var(--tone); color: var(--ink); }
+#three b, #three output { display: block; }
+.dial input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.dial input:disabled { cursor: default; }
+.dial i { position: absolute; left: 0; bottom: 0; height: 8px; background: currentColor; }
+#bars { height: 32px; margin-bottom: 4px; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+#bars span { flex: 1; max-height: 9px; background: currentColor; } #bars span:nth-child(even) { width: 72%; }
+#reach { height: 32px; margin-bottom: 4px; border: solid; border-width: 0 9px; background: linear-gradient(currentColor, currentColor) center / 100% 9px no-repeat; }
+#stems { width: 100%; height: 36px; }
+
+.tools { display: contents; }
+.tools > .tile > small, .tools > [aria-pressed=true] > .icon { display: none; }
+.tools > [aria-pressed=true] > small { display: block; line-height: 1.35; }
+#thick { grid-area: d1; } #kaf svg { width: 100%; height: 72px; margin-bottom: 10px; }
+#colours { grid-area: d2; }
+#pairs { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(44px, 1fr); gap: 4px; }
+#pairs button { min-width: 0; padding: 0; border: 3px solid var(--p); background: var(--p); color: var(--i); display: grid; place-items: center; }
+#pairs button[aria-pressed=true] { border-color: var(--ink); }
+#pairs button > span { width: 18px; height: 18px; background: var(--i); }
+#own, #copy { position: fixed; margin: 0; width: 280px; border: 3px solid var(--ink); background: var(--tone); color: var(--ink); padding: 14px; font-weight: 500; }
+#own { inset: auto auto calc(var(--h, 0px) + 16px) 8px; }
+#copy p { margin: 0 0 6px; font-weight: 400; }
+#own label { display: flex; justify-content: space-between; align-items: center; min-height: 52px; }
+#own input { width: 88px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+#own button, #copy button { width: 100%; height: 44px; margin-top: 8px; background: var(--paper); }
+
+/* The letter chart opens over the layouts or the sheet, so the settings and tools stay in view */
+#app > #glyphs { position: fixed; inset: calc(max(var(--u), 157px) + 16px) 8px 8px calc(2 * var(--u) + 24px); width: auto; height: auto; margin: 0; padding: 0; border: solid var(--ink); border-width: 0 3px 3px; background: var(--paper); color: var(--ink); overflow: auto; }
+#glyphs header { position: sticky; top: 0; padding: 14px; background: var(--ink); color: var(--paper); display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+#glyphs h2 { margin: 0 0 2px; font-size: 20px; } #glyphs p { margin: 0; }
+#glyphs header button { flex: none; height: 40px; padding: 0 16px; background: var(--paper); color: var(--ink); font-weight: 500; }
+#chart { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px; padding: 4px; }
+#chart > div { direction: rtl; display: grid; grid-template-columns: 26px 48px 32px 32px 48px; justify-content: space-between; align-items: center; padding: 12px; background: var(--tone); }
+#chart b { font-size: 24px; font-weight: 400; }
+#ask { width: min(420px, calc(100vw - 32px)); padding: 24px; border: 3px solid var(--ink); background: var(--tone); color: var(--ink); }
+#ask::backdrop { background: rgb(0 0 0 / .55); }
+#ask h2 { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; } #ask p { margin: 8px 0 24px; }
+#ask form { display: flex; flex-wrap: wrap; gap: 8px; }
+#ask button { flex: 1 1 auto; height: 48px; padding: 0 16px; background: var(--paper); font-weight: 500; }
+#ask [autofocus] { background: var(--ink); color: var(--paper); }
+
+@media (min-width: 901px) { #spell { contain: size; } #three > * { font-size: clamp(12px, 4.3cqw, 15px); } }
+@media (min-width: 901px) and (max-width: 1150px) { #three > * { aspect-ratio: auto; } }
+@media (max-width: 900px) {
+  #app { grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(112px, auto);
+    grid-template-areas: "lo lo lo lo un un un ex ex ex" "te te te te te te te te te te" "ch ch ch ch ch dr dr dr dr dr" "ar ar ar ar ar ar ar ar ar ar" "a1 a1 a1 a1 a1 a2 a2 a2 a2 a2" "b1 b1 b1 b1 b1 b2 b2 b2 b2 b2" "c1 c1 c1 c1 c1 c2 c2 c2 c2 c2" "d1 d1 d1 d1 d1 d2 d2 d2 d2 d2"; }
+  .big { width: 40px; }
+  #app > #glyphs { inset: 8px; }
+  #art { height: 100vw; }
+  /* sideways, so an endless wall never hides the settings below it */
+  [data-view=choose] #art { height: auto; min-height: 60vw; container-type: normal; }
+  #wall { position: static; }
+  #six { grid-template-columns: none; grid-template-rows: repeat(3, 42vw); grid-auto-flow: column; grid-auto-columns: calc((100% - 32px) / 2); }
+  .down { display: none; } .side { display: inline; }
+}
